@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+app=build/Jericho.app
+
+swift build --configuration release
+products=$(swift build --configuration release --show-bin-path)
+
+rm -rf "$app"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Helpers" "$app/Contents/Resources"
+cp Packaging/Info.plist "$app/Contents/"
+cp Packaging/MenuBarIconTemplate.svg skill/SKILL.md "$app/Contents/Resources/"
+xcrun actool Packaging/AppIcon.icon --compile "$app/Contents/Resources" --app-icon AppIcon \
+  --platform macosx --minimum-deployment-target 14.4 --output-partial-info-plist /dev/null \
+  --errors --output-format human-readable-text
+cp "$products/JerichoApp" "$app/Contents/MacOS/Jericho"
+cp "$products/jericho" "$app/Contents/Helpers/jericho"
+codesign --force --sign - "$app/Contents/Helpers/jericho"
+codesign --force --sign - "$app"
+
+echo "Built $app"

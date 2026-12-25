@@ -1,0 +1,2 @@
+#!/bin/sh
+exec swift format lint --strict --recursive Package.swift Sources Tests

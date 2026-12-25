@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+missing=()
+command -v swift >/dev/null || missing+=("swift: install Xcode 27 or later")
+command -v shellcheck >/dev/null || missing+=("shellcheck: brew install shellcheck")
+if [[ ${#missing[@]} -gt 0 ]]; then
+  echo "verify: missing tools, install them and rerun:" >&2
+  printf '  %s\n' "${missing[@]}" >&2
+  exit 1
+fi
+
+run() {
+  printf '\n==> %s\n' "$*"
+  "$@" || {
+    printf '\nverify: "%s" failed; later checks were not run\n' "$*" >&2
+    exit 1
+  }
+}
+
+run swift format lint --strict --recursive Package.swift Sources Tests
+run swift test
+run plutil -lint Packaging/Info.plist
+run shellcheck bin/* .githooks/*
+
+printf '\nverify: all checks passed\n'
