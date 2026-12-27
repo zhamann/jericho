@@ -61,7 +61,9 @@ extension NSMenuItem {
 
   func show(_ symbol: String) {
     image = .menuSymbol(symbol)
-    if #available(macOS 27, *) { preferredImageVisibility = .visible }
+    #if compiler(>=6.4)
+      if #available(macOS 27, *) { preferredImageVisibility = .visible }
+    #endif
   }
 }
 
