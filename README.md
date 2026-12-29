@@ -59,6 +59,10 @@ Whatever an agent reads goes to its AI provider, so the skill has agents look on
 - Agents decide when to add a to-do, and sometimes they forget.
 - Jericho doesn't watch your screen, so a to-do stays open until you check it off or an agent learns that it's done.
 
+## Author
+
+Built by [Zac Hamann](https://zhamann.com), with a [write-up](https://zhamann.com/projects/jericho/) of how it's built. Zac also makes [jethro](https://github.com/zhamann/jethro), which is cron for AI agents, [goshen](https://github.com/zhamann/goshen), which deploys web apps to your own server, [yehi](https://github.com/zhamann/yehi), which renders video from JSON on the GPU, [beka](https://github.com/zhamann/beka), which keeps household finances for an AI agent, and [manna](https://github.com/zhamann/manna), a self-hosted recipe app.
+
 ## License
 
 [MIT](LICENSE)
