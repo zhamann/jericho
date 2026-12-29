@@ -36,7 +36,7 @@ struct Add: ParsableCommand {
   @Option(help: "The page where it's done.")
   var link: String?
 
-  @Option(help: "The steps to follow.")
+  @Option(help: "The steps to follow. Takes Markdown.")
   var details: String?
 
   @Option(help: "An exact value to paste. Repeat it for more than one.")

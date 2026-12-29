@@ -4,7 +4,7 @@ description: Keep the to-do list in the person's menu bar current, by adding ste
 allowed-tools: Bash(~/.local/bin/jericho *)
 ---
 
-The person has a to-do list in their menu bar. They may not read your reply for hours, so a step that's only in the reply gets lost. Checking off a to-do can bring you back to carry on, so give each thing you need from them its own to-do, with how to do it in `--details`.
+The person has a to-do list in their menu bar. They may not read your reply for hours, so a step that's only in the reply gets lost. Checking off a to-do can bring you back to carry on, so give each thing you need from them its own to-do, with how to do it in `--details`, written in Markdown.
 
 Before you finish a turn, if work they asked for still needs a step from them, whatever stopped you, run `~/.local/bin/jericho list`. If the step isn't there, add it:
 
