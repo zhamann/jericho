@@ -39,10 +39,17 @@ extension NSMenuItem {
 
   @MainActor
   static func text(_ lines: [(String, NSFont, NSColor)]) -> NSMenuItem {
-    let labels = lines.map { text, font, color in
-      let label = NSTextField(wrappingLabelWithString: text)
-      label.font = font
-      label.textColor = color
+    text(
+      lines.map { text, font, color in
+        NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: color])
+      })
+  }
+
+  @MainActor
+  static func text(_ lines: [NSAttributedString]) -> NSMenuItem {
+    let labels = lines.map { line in
+      let label = NSTextField(wrappingLabelWithString: "")
+      label.attributedStringValue = line
       label.isSelectable = false
       label.preferredMaxLayoutWidth = MenuRow.width - 32
       return label
@@ -54,7 +61,7 @@ extension NSMenuItem {
     stack.edgeInsets = NSEdgeInsets(top: 5, left: 16, bottom: 5, right: 16)
     stack.frame.size = NSSize(width: MenuRow.width, height: stack.fittingSize.height)
     let item = NSMenuItem(title: "", action: nil, keyEquivalent: "")
-    item.identifier = NSUserInterfaceItemIdentifier(lines.map(\.0).joined(separator: "\n"))
+    item.identifier = NSUserInterfaceItemIdentifier(lines.map(\.string).joined(separator: "\n"))
     item.view = stack
     return item
   }

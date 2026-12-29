@@ -188,9 +188,7 @@ public final class DeskMenu: NSObject, NSMenuDelegate {
   }
 
   private func steps(for todo: Todo) -> [NSMenuItem] {
-    let details = todo.details.map {
-      NSMenuItem.text([($0, .menuFont(ofSize: 0), .labelColor)])
-    }
+    let details = todo.details.map { NSMenuItem.text([.details($0)]) }
     let open = todo.link.map { link in
       ActionItem(
         "Open \(link.host() ?? "System Settings")",
