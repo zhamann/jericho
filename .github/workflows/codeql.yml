@@ -11,8 +11,8 @@ permissions:
 
 jobs:
   swift:
-    runs-on: macos-latest
-    timeout-minutes: 40
+    runs-on: macos-26-intel
+    timeout-minutes: 60
     permissions:
       contents: read
       security-events: write
