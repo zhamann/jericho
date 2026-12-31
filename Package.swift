@@ -14,10 +14,9 @@ let package = Package(
       dependencies: [
         "JerichoCore", .product(name: "ArgumentParser", package: "swift-argument-parser"),
       ]),
-    .target(name: "JerichoUI", dependencies: ["JerichoCore"]),
-    .executableTarget(name: "JerichoApp", dependencies: ["JerichoUI"]),
+    .executableTarget(name: "JerichoApp", dependencies: ["JerichoCore"]),
     .testTarget(name: "JerichoCoreTests", dependencies: ["JerichoCore"]),
-    .testTarget(name: "JerichoUITests", dependencies: ["JerichoUI"]),
+    .testTarget(name: "JerichoAppTests", dependencies: ["JerichoApp"]),
     .testTarget(name: "CommandTests", dependencies: ["jericho", "JerichoCore"]),
   ]
 )
