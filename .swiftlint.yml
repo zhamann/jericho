@@ -1,0 +1,19 @@
+strict: true
+included: [Package.swift, Sources, Tests]
+only_rules:
+  - custom_rules
+  - cyclomatic_complexity
+  - file_length
+  - function_body_length
+  - large_tuple
+  - type_body_length
+cyclomatic_complexity: 10
+file_length: 250
+function_body_length: 25
+large_tuple: 2
+type_body_length: 200
+custom_rules:
+  no_comments:
+    message: Say it with names, types or small functions. Only a single-line WARNING for a hazard may stay.
+    regex: '(?<!\\)//(?! WARNING: | swift-tools-version:)'
+    match_kinds: [comment, doccomment]

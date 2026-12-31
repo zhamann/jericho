@@ -22,5 +22,9 @@ let package = Package(
 )
 
 for target in package.targets {
-  target.swiftSettings = [.treatAllWarnings(as: .error)]
+  target.swiftSettings = [
+    .treatAllWarnings(as: .error),
+    .enableUpcomingFeature("ExistentialAny"),
+    .enableUpcomingFeature("MemberImportVisibility"),
+  ]
 }
