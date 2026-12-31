@@ -20,7 +20,7 @@ Set `JERICHO_HOME` to a throwaway folder when you run the app or the command, so
 
 ## Commands
 
-- `bin/verify` runs every check: formatting, the tests and shellcheck. Run it after a change and read its whole output. The pre-push hook runs it too.
+- `bin/verify` runs every check: formatting, SwiftLint, the tests and shellcheck. Run it after a change and read its whole output. The pre-push hook runs it too.
 - `swift format --in-place --recursive Package.swift Sources Tests` fixes formatting.
 - `bin/build` makes `build/Jericho.app`.
 - `git config core.hooksPath .githooks`, once per clone, turns on the Git hooks.
@@ -38,6 +38,7 @@ Set `JERICHO_HOME` to a throwaway folder when you run the app or the command, so
 - No comments, apart from a single-line `// WARNING:` for a hazard someone will step on again. Make the code explain itself with names, types and small functions. Reasons go in the pull request.
 - `JerichoCore` never reads the environment or the clock. It takes them as parameters.
 - Warnings are errors.
+- Listing any rule in `.swift-format` turns off every rule it leaves out, so it names all of them.
 
 ## Tests
 
