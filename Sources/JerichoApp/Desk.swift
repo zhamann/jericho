@@ -3,30 +3,25 @@ import JerichoCore
 import ServiceManagement
 
 @MainActor
-public final class Desk {
-  public struct Installation {
+final class Desk {
+  struct Installation {
     let command: URL
     let skill: Data
-
-    public init(command: URL, skill: Data) {
-      self.command = command
-      self.skill = skill
-    }
   }
 
-  public private(set) var list = TodoList() {
+  private(set) var list = TodoList() {
     didSet { onChange() }
   }
-  public private(set) var problem: String?
-  public var onChange: () -> Void = {}
+  private(set) var problem: String?
+  var onChange: () -> Void = {}
 
   let installation: Installation?
   private let folders: Folders
   private let store: Store
-  private let connection: Connection
+  let connection: Connection
   private var watcher: FolderWatcher?
 
-  public init(folders: Folders, installation: Installation?) {
+  init(folders: Folders, installation: Installation?) {
     self.folders = folders
     self.installation = installation
     store = Store(folders: folders)
@@ -34,28 +29,20 @@ public final class Desk {
     refresh()
     do {
       watcher = FolderWatcher(paths: try store.openInboxes()) { [weak self] in self?.refresh() }
-      if isConnected { try connect() }
+      if connection.isConnected { try connect() }
     } catch { problem = error.localizedDescription }
   }
 
-  func add(_ title: String) throws {
-    try commit(.add(Todo(title: title)))
-  }
-
-  func finish(_ todo: Todo) throws {
-    try commit(.complete(id: todo.id, at: Date()))
-  }
-
-  func reopen(_ todo: Todo) throws {
-    try commit(.reopen(id: todo.id))
+  func commit(_ changes: Change...) throws {
+    list = try store.commit(changes, at: Date())
   }
 
   func resumption(after todos: [Todo]) -> Resumption {
     Resumption(after: todos, home: folders.home)
   }
 
-  func resume(after todos: [Todo]) async -> Bool {
-    switch resumption(after: todos) {
+  func resume(_ resumption: Resumption) async -> Bool {
+    switch resumption {
     case .run(let executable, let arguments):
       return await succeeds(executable, arguments)
     case .terminal(let script):
@@ -65,15 +52,9 @@ public final class Desk {
     }
   }
 
-  var isConnected: Bool { connection.isConnected }
-
   func connect() throws {
     guard let installation else { return }
     try connection.connect(command: installation.command, skill: installation.skill)
-  }
-
-  func disconnect() throws {
-    try connection.disconnect()
   }
 
   var opensAtLogin: Bool { SMAppService.mainApp.status == .enabled }
@@ -91,10 +72,6 @@ public final class Desk {
       try commit()
       problem = nil
     } catch { problem = error.localizedDescription }
-  }
-
-  private func commit(_ changes: Change...) throws {
-    list = try store.commit(changes, at: Date())
   }
 
   private func openInTerminal(_ script: String) -> Bool {

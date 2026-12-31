@@ -14,7 +14,7 @@ Set `JERICHO_HOME` to a throwaway folder when you run the app or the command, so
 
 - `Sources/JerichoCore`: the list, its storage, and what's known about each agent. No interface.
 - `Sources/jericho`: the command agents run.
-- `Sources/JerichoUI` and `Sources/JerichoApp`: the interface, and the app that shows it.
+- `Sources/JerichoApp`: the menu bar app and its interface.
 - `skill/SKILL.md`: when agents add and check off to-dos. The app installs it.
 - `Packaging`: the app's `Info.plist`, its icon and the menu bar icon. Open `AppIcon.icon` in Icon Composer. Both icons draw the same horn, so change them together.
 

@@ -1,7 +1,7 @@
 import AppKit
 import Testing
 
-@testable import JerichoUI
+@testable import JerichoApp
 
 @MainActor
 @Suite struct DetailsTests {

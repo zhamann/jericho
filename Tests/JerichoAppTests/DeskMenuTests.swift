@@ -2,7 +2,7 @@ import AppKit
 import JerichoCore
 import Testing
 
-@testable import JerichoUI
+@testable import JerichoApp
 
 @MainActor
 @Suite struct DeskMenuTests {
@@ -137,7 +137,7 @@ private final class TemporaryDesk {
   }
 
   func click(_ title: String) throws {
-    JerichoUITests.click(try row(title))
+    JerichoAppTests.click(try row(title))
     deskMenu.settle()
   }
 

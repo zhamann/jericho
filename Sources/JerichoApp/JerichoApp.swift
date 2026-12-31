@@ -1,6 +1,5 @@
 import AppKit
 import JerichoCore
-import JerichoUI
 
 @main
 @MainActor

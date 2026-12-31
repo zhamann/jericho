@@ -2,27 +2,27 @@ import AppKit
 import JerichoCore
 
 @MainActor
-public final class DeskMenu: NSObject, NSMenuDelegate {
+final class DeskMenu: NSObject, NSMenuDelegate {
   private enum FollowUp {
     case untold, due, resuming, resumed, copied
   }
 
   private static let longestDoneList = 5
 
-  public let menu = NSMenu()
+  let menu = NSMenu()
   private let desk: Desk
   private let pasteboard: NSPasteboard
   private var followUps: [Todo.ID: FollowUp] = [:]
   private var settling: Task<Void, Never>?
 
-  public init(desk: Desk, pasteboard: NSPasteboard = .general) {
+  init(desk: Desk, pasteboard: NSPasteboard = .general) {
     self.desk = desk
     self.pasteboard = pasteboard
     super.init()
     menu.delegate = self
   }
 
-  public func menuNeedsUpdate(_ menu: NSMenu) {
+  func menuNeedsUpdate(_ menu: NSMenu) {
     guard menu === self.menu else { return }
     menu.items = items
   }
@@ -57,7 +57,7 @@ public final class DeskMenu: NSObject, NSMenuDelegate {
       ]
   }
 
-  public func menu(_ menu: NSMenu, willHighlight item: NSMenuItem?) {
+  func menu(_ menu: NSMenu, willHighlight item: NSMenuItem?) {
     for other in menu.items { (other.view as? MenuRow)?.isHighlighted = other === item }
   }
 
@@ -84,7 +84,7 @@ public final class DeskMenu: NSObject, NSMenuDelegate {
   }
 
   private var connect: [NSMenuItem] {
-    guard !desk.isConnected else { return [] }
+    guard !desk.connection.isConnected else { return [] }
     guard desk.installation != nil else {
       let advice =
         "To connect your agents, move Jericho to your Applications folder and open it again."
@@ -180,12 +180,12 @@ public final class DeskMenu: NSObject, NSMenuDelegate {
   }
 
   private func finish(_ todo: Todo) throws {
-    try desk.finish(todo)
+    try desk.commit(.complete(id: todo.id, at: Date()))
     followUps[todo.id] = todo.origin == nil ? nil : .due
   }
 
   private func reopen(_ todo: Todo) throws {
-    try desk.reopen(todo)
+    try desk.commit(.reopen(id: todo.id))
     followUps[todo.id] = nil
   }
 
@@ -229,7 +229,7 @@ public final class DeskMenu: NSObject, NSMenuDelegate {
       alert.addButton(withTitle: "Cancel")
       alert.window.initialFirstResponder = field
       guard ask(alert) == .alertFirstButtonReturn else { return }
-      reportingProblems { try desk.add(field.stringValue) }
+      reportingProblems { try desk.commit(.add(Todo(title: field.stringValue))) }
     }
   }
 
@@ -239,10 +239,11 @@ public final class DeskMenu: NSObject, NSMenuDelegate {
       reportingProblems { try desk.setOpensAtLogin(!opensAtLogin) }
     }
     let disconnect = ActionItem("Disconnect Agents") { [self] in
-      reportingProblems { try desk.disconnect() }
+      reportingProblems { try desk.connection.disconnect() }
     }
     return .submenu(
-      "Settings", symbol: "gearshape", submenu(desk.isConnected ? [login, disconnect] : [login]))
+      "Settings", symbol: "gearshape",
+      submenu(desk.connection.isConnected ? [login, disconnect] : [login]))
   }
 
   private func confirmConnection() {
@@ -268,7 +269,7 @@ public final class DeskMenu: NSObject, NSMenuDelegate {
     if case .terminal = resumption { menu.cancelTracking() }
     follow(todos, .resuming)
     Task {
-      guard await desk.resume(after: todos) else {
+      guard await desk.resume(resumption) else {
         copyMessage(for: todos)
         return reportUnreachable(todos)
       }
