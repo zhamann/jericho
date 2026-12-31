@@ -10,19 +10,22 @@ final class FolderWatcher {
 
   private let stream: FSEventStreamRef
 
-  init(paths: [String], onChange: @escaping @MainActor @Sendable () -> Void) {
+  init(paths: [String], onChange: @escaping @MainActor @Sendable () -> Void) throws {
     let callback = Callback(onChange)
     var context = FSEventStreamContext(
       version: 0, info: Unmanaged.passRetained(callback).toOpaque(), retain: nil, release: nil,
       copyDescription: nil)
-    stream = FSEventStreamCreate(
+    let created = FSEventStreamCreate(
       nil,
       { _, info, _, _, _, _ in
-        let callback = Unmanaged<Callback>.fromOpaque(info!).takeUnretainedValue()
+        guard let info else { return }
+        let callback = Unmanaged<Callback>.fromOpaque(info).takeUnretainedValue()
         MainActor.assumeIsolated { callback.run() }
       },
       &context, paths as CFArray, FSEventStreamEventId(kFSEventStreamEventIdSinceNow),
-      0.2, FSEventStreamCreateFlags(kFSEventStreamCreateFlagFileEvents))!
+      0.2, FSEventStreamCreateFlags(kFSEventStreamCreateFlagFileEvents))
+    guard let created else { throw CocoaError(.fileReadUnknown) }
+    stream = created
     FSEventStreamSetDispatchQueue(stream, .main)
     FSEventStreamStart(stream)
   }
