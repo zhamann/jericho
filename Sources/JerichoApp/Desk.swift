@@ -28,7 +28,7 @@ final class Desk {
     connection = Connection(home: folders.home)
     refresh()
     do {
-      watcher = FolderWatcher(paths: try store.openInboxes()) { [weak self] in self?.refresh() }
+      watcher = try FolderWatcher(paths: store.openInboxes()) { [weak self] in self?.refresh() }
       if connection.isConnected { try connect() }
     } catch { problem = error.localizedDescription }
   }
