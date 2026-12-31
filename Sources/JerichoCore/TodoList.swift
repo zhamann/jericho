@@ -18,19 +18,20 @@ public struct TodoList: Codable, Equatable, Sendable {
       .sorted(using: KeyPathComparator(\.doneAt, order: .reverse))
   }
 
-  public mutating func apply(_ change: Change) {
-    switch change {
-    case .add(let todo):
-      guard !todos.contains(where: { $0.id == todo.id }) else { return }
-      todos.append(todo)
-    case .complete(let id, let date):
-      update(id) { $0.doneAt = $0.doneAt ?? date }
-    case .reopen(let id):
-      update(id) { $0.doneAt = nil }
+  mutating func apply(_ changes: [Change]) {
+    for change in changes {
+      switch change {
+      case .add(let todo):
+        if !todos.contains(where: { $0.id == todo.id }) { todos.append(todo) }
+      case .complete(let id, let date):
+        update(id) { $0.doneAt = $0.doneAt ?? date }
+      case .reopen(let id):
+        update(id) { $0.doneAt = nil }
+      }
     }
   }
 
-  public mutating func forgetDone(before date: Date) {
+  mutating func forgetDone(before date: Date) {
     todos.removeAll { ($0.doneAt ?? .distantFuture) < date }
   }
 

@@ -1,6 +1,6 @@
 import Foundation
 
-public func projectFolder(containing directory: URL) -> URL {
+func projectFolder(containing directory: URL) -> URL {
   let start = directory.standardizedFileURL
   var folder = start
   while true {

@@ -3,7 +3,10 @@ import Foundation
 public struct Folders: Sendable {
   public let home: URL
   public let store: URL
-  public let inboxes: [URL]
+  public let inbox: URL
+  public let fallbackInbox: URL
+
+  var inboxes: [URL] { [inbox, fallbackInbox] }
 
   public init(environment: [String: String]) {
     if let home = environment["JERICHO_HOME"] {
@@ -11,24 +14,17 @@ public struct Folders: Sendable {
         home: URL(filePath: home), temporary: URL(filePath: home).appending(path: "temporary"))
     } else {
       self.init(
-        home: FileManager.default.homeDirectoryForCurrentUser, temporary: userTemporaryFolder())
+        home: FileManager.default.homeDirectoryForCurrentUser,
+        temporary: FileManager.default.temporaryDirectory)
     }
   }
 
   public init(home: URL, temporary: URL) {
     self.home = home
     store = home.appending(path: "Library/Application Support/Jericho")
-    inboxes = [store.appending(path: "Inbox"), temporary.appending(path: "Jericho")]
+    inbox = store.appending(path: "Inbox")
+    fallbackInbox = temporary.appending(path: "Jericho")
   }
-}
-
-private func userTemporaryFolder() -> URL {
-  var buffer = [UInt8](repeating: 0, count: Int(PATH_MAX))
-  let length = buffer.withUnsafeMutableBytes {
-    confstr(_CS_DARWIN_USER_TEMP_DIR, $0.bindMemory(to: CChar.self).baseAddress, $0.count)
-  }
-  guard length > 1 else { return FileManager.default.temporaryDirectory }
-  return URL(filePath: String(decoding: buffer.prefix(length - 1), as: UTF8.self))
 }
 
 public struct Store: Sendable {
@@ -51,9 +47,8 @@ public struct Store: Sendable {
   }
 
   public func current() throws -> TodoList {
-    let waiting = waitingFiles().compactMap { try? decode(Change.self, from: $0) }
     var list = try saved()
-    for change in waiting { list.apply(change) }
+    list.apply(changes(in: waitingFiles()))
     return list
   }
 
@@ -61,26 +56,18 @@ public struct Store: Sendable {
     let data = try encoder.encode(change)
     let milliseconds = Int(date.timeIntervalSince1970 * 1000)
     let name = "\(milliseconds)-\(UUID().uuidString).json"
-    var failure: (any Error)?
-    for inbox in folders.inboxes {
-      do {
-        try createPrivateFolder(inbox)
-        try data.write(to: inbox.appending(path: name), options: .atomic)
-        return
-      } catch { failure = error }
+    func write(to inbox: URL) throws {
+      try createPrivateFolder(inbox)
+      try data.write(to: inbox.appending(path: name), options: .atomic)
     }
-    throw failure!
+    do { try write(to: folders.inbox) } catch { try write(to: folders.fallbackInbox) }
   }
 
-  public func commit(_ changes: [Change] = [], at date: Date) throws -> TodoList {
+  public func commit(_ newChanges: [Change] = [], at date: Date) throws -> TodoList {
     let files = waitingFiles()
     let before = try saved()
     var list = before
-    for file in files {
-      guard let change = try? decode(Change.self, from: file) else { continue }
-      list.apply(change)
-    }
-    for change in changes { list.apply(change) }
+    list.apply(changes(in: files) + newChanges)
     list.forgetDone(before: date.addingTimeInterval(-Self.keepsDoneFor))
     if list != before {
       try createPrivateFolder(folders.store)
@@ -93,6 +80,10 @@ public struct Store: Sendable {
   private func saved() throws -> TodoList {
     guard FileManager.default.fileExists(atPath: savedList.path) else { return TodoList() }
     return try decode(TodoList.self, from: savedList)
+  }
+
+  private func changes(in files: [URL]) -> [Change] {
+    files.compactMap { try? decode(Change.self, from: $0) }
   }
 
   private func waitingFiles() -> [URL] {

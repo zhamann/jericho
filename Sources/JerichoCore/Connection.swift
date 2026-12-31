@@ -1,15 +1,15 @@
 import Foundation
 
 public struct Connection: Sendable {
-  public enum Problem: Error, Equatable, LocalizedError {
-    case commandTaken(String)
-
-    public var errorDescription: String? {
-      switch self {
-      case .commandTaken(let path):
-        "\(path) belongs to something else. Move it, then connect again."
-      }
+  struct CommandTaken: LocalizedError, Equatable {
+    let path: String
+    var errorDescription: String? {
+      "\(path) belongs to something else. Move it, then connect again."
     }
+  }
+
+  private enum LinkOwner {
+    case nobody, jericho, someoneElse
   }
 
   private let link: URL
@@ -23,14 +23,15 @@ public struct Connection: Sendable {
   }
 
   public var isConnected: Bool {
-    linkIsOurs && skills.allSatisfy { FileManager.default.fileExists(atPath: $0.path) }
+    linkOwner == .jericho && skills.allSatisfy { FileManager.default.fileExists(atPath: $0.path) }
   }
 
   public func connect(command: URL, skill: Data) throws {
     let files = FileManager.default
-    if linkExists {
-      guard linkIsOurs else { throw Problem.commandTaken(link.path) }
-      try files.removeItem(at: link)
+    switch linkOwner {
+    case .nobody: break
+    case .jericho: try files.removeItem(at: link)
+    case .someoneElse: throw CommandTaken(path: link.path)
     }
     try files.createDirectory(
       at: link.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -44,7 +45,7 @@ public struct Connection: Sendable {
 
   public func disconnect() throws {
     let files = FileManager.default
-    if linkIsOurs { try files.removeItem(at: link) }
+    if linkOwner == .jericho { try files.removeItem(at: link) }
     for file in skills where files.fileExists(atPath: file.path) {
       try files.removeItem(at: file)
       let folder = file.deletingLastPathComponent()
@@ -54,12 +55,10 @@ public struct Connection: Sendable {
     }
   }
 
-  private var linkExists: Bool {
-    (try? FileManager.default.attributesOfItem(atPath: link.path)) != nil
-  }
-
-  private var linkIsOurs: Bool {
-    let destination = try? FileManager.default.destinationOfSymbolicLink(atPath: link.path)
-    return destination?.hasSuffix(".app/Contents/Helpers/jericho") ?? false
+  private var linkOwner: LinkOwner {
+    let files = FileManager.default
+    guard (try? files.attributesOfItem(atPath: link.path)) != nil else { return .nobody }
+    let destination = try? files.destinationOfSymbolicLink(atPath: link.path)
+    return destination?.hasSuffix(".app/Contents/Helpers/jericho") == true ? .jericho : .someoneElse
   }
 }

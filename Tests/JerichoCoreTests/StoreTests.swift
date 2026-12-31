@@ -18,10 +18,9 @@ import Testing
     let home = try TemporaryHome()
     let store = Store(folders: home.folders)
     let todo = try Todo(title: "Allow port 22")
-    let blocked = home.folders.inboxes[0]
     try home.write("", to: "Library/Application Support/Jericho/Inbox")
     try store.submit(.add(todo), at: noon)
-    try FileManager.default.removeItem(at: blocked)
+    try FileManager.default.removeItem(at: home.folders.inbox)
     try store.submit(.complete(id: todo.id, at: noon), at: noon.addingTimeInterval(1))
     #expect(try store.commit(at: noon).open.isEmpty)
     #expect(try store.current().todos.map(\.id) == [todo.id])
