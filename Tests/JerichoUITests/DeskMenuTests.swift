@@ -7,7 +7,7 @@ import Testing
 @MainActor
 @Suite struct DeskMenuTests {
   @Test func movesAToDoToDoneTodayAndBack() throws {
-    let desk = try TemporaryDesk(Todo(title: "Book the dentist", createdAt: Date()))
+    let desk = try TemporaryDesk(Todo(title: "Book the dentist"))
     #expect(desk.rows() == ["○ Book the dentist"])
     try desk.click("Book the dentist")
     #expect(desk.rows() == ["✓ Book the dentist"])
@@ -26,7 +26,7 @@ import Testing
 
   @Test func resumesAnAgentOnceForSeveralToDos() async throws {
     let first = try todo(for: .t3)
-    let second = try Todo(title: "Set the description", origin: first.origin, createdAt: Date())
+    let second = try Todo(title: "Set the description", origin: first.origin)
     let desk = try TemporaryDesk(first, second)
     click(try desk.row("Allow port 22"))
     try desk.click("Set the description")
@@ -43,7 +43,7 @@ import Testing
   @Test func onlyTheLatestCopiedMessageCountsAsCopied() throws {
     let elsewhere = Origin(directory: URL(filePath: "/projects/storefront"), session: nil)
     let first = try todo(for: nil)
-    let second = try Todo(title: "Set the description", origin: elsewhere, createdAt: Date())
+    let second = try Todo(title: "Set the description", origin: elsewhere)
     let desk = try TemporaryDesk(first, second)
     try desk.click("Allow port 22")
     #expect(desk.pasteboard.string(forType: .string) == [first].resumeMessage)
@@ -59,14 +59,14 @@ import Testing
 
   @Test func saysNothingAboutToDosTheAgentCheckedOff() throws {
     let desk = try TemporaryDesk(
-      Todo(title: "Allow port 22", origin: widgets(), createdAt: Date(), doneAt: Date()))
+      Todo(title: "Allow port 22", origin: widgets(), doneAt: Date()))
     #expect(desk.rows() == ["✓ Allow port 22"])
   }
 
   @Test func copiesTheExactValue() throws {
     let value = #"{"src": ["tag:ci"]}"#
     let desk = try TemporaryDesk(
-      Todo(title: "Allow port 22", values: [value], origin: widgets(), createdAt: Date()))
+      Todo(title: "Allow port 22", values: [value], origin: widgets()))
     let steps = try desk.submenu("Allow port 22")
     let row = try desk.row(value, in: steps)
     click(row)
@@ -75,20 +75,20 @@ import Testing
   }
 
   @Test func opensASubmenuOnlyWhenThereAreSteps() throws {
-    let detailed = try Todo(title: "Allow port 22", details: "Add a rule.", createdAt: Date())
+    let detailed = try Todo(title: "Allow port 22", details: "Add a rule.")
     #expect(try TemporaryDesk(detailed).submenu("Allow port 22")?.items.count == 1)
     #expect(try TemporaryDesk(todo(for: nil)).submenu("Allow port 22") == nil)
   }
 
   @Test func listsAgentsToDosBeforeTypedOnes() throws {
     let desk = try TemporaryDesk(
-      Todo(title: "Book the dentist", createdAt: Date()), todo(for: nil))
+      Todo(title: "Book the dentist"), todo(for: nil))
     #expect(desk.rows() == ["○ Allow port 22", "○ Book the dentist"])
   }
 
   private func todo(for agent: Agent?) throws -> Todo {
     let session = agent.flatMap { Session(agent: $0, id: "0199-made-up") }
-    return try Todo(title: "Allow port 22", origin: widgets(session), createdAt: Date())
+    return try Todo(title: "Allow port 22", origin: widgets(session))
   }
 
   private func widgets(_ session: Session? = nil) -> Origin {

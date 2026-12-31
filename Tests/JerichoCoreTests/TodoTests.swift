@@ -9,21 +9,20 @@ import Testing
   ])
   func rejectsLinksThatAreNotPagesOrSettings(link: String) {
     #expect(throws: Todo.Problem.unsupportedLink(link)) {
-      try Todo(title: "Open it", link: link, createdAt: noon)
+      try Todo(title: "Open it", link: link)
     }
   }
 
   @Test func removesCharactersThatHideWhatWillBePasted() throws {
     let todo = try Todo(
-      title: "Approve\u{202E} the\u{1B}[2K\nrequest", values: ["safe\u{0}\u{202E}value"],
-      createdAt: noon)
+      title: "Approve\u{202E} the\u{1B}[2K\nrequest", values: ["safe\u{0}\u{202E}value"])
     #expect(todo.title == "Approve the[2K request")
     #expect(todo.values == ["safevalue"])
   }
 
   @Test func checksWhatItReadsFromFiles() throws {
     let link = "https://example.com"
-    let data = try JSONEncoder().encode(Todo(title: "Open it", link: link, createdAt: noon))
+    let data = try JSONEncoder().encode(Todo(title: "Open it", link: link))
     let tampered = try #require(String(data: data, encoding: .utf8))
       .replacing("https:\\/\\/example.com", with: "file:\\/\\/\\/etc")
     #expect(throws: Todo.Problem.self) {

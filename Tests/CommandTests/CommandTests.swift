@@ -57,7 +57,7 @@ import Testing
     defer { try? FileManager.default.removeItem(at: home) }
     let store = Store(folders: Folders(environment: ["JERICHO_HOME": home.path]))
     #expect(try run("list", "--all", in: "widgets").output == "No open to-dos.\n")
-    let own = try Todo(title: "Book the dentist", createdAt: Date())
+    let own = try Todo(title: "Book the dentist")
     _ = try store.commit([.add(own)], at: Date())
     _ = try run("add", "Rotate the staging key", "--details", "One\nTwo", in: "gadgets")
     #expect(try run("list", in: "widgets").output == "No open to-dos for this project.\n")

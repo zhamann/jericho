@@ -16,19 +16,20 @@ public enum Resumption: Equatable, Sendable {
       let command = home.appending(path: ".t3/bin/t3")
       self =
         FileManager.default.isExecutableFile(atPath: command.path)
-        ? .run(executable: command, arguments: ["thread", "send", session.id, message])
+        ? .run(executable: command, arguments: ["thread", "send", session.id.rawValue, message])
         : .copy
     case .claude:
       self =
-        openClaudeSessions(home: home).contains(session.id)
+        openClaudeSessions(home: home).contains(session.id.rawValue)
         ? .copy
         : .terminal(
           script: script(
-            in: origin.directory, running: ["claude", "--resume", session.id, message])
+            in: origin.directory, running: ["claude", "--resume", session.id.rawValue, message])
         )
     case .codex:
       self = .terminal(
-        script: script(in: origin.directory, running: ["codex", "resume", session.id, message]))
+        script: script(
+          in: origin.directory, running: ["codex", "resume", session.id.rawValue, message]))
     }
   }
 }

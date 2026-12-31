@@ -13,13 +13,9 @@ public struct TodoList: Codable, Equatable, Sendable {
 
   public var open: [Todo] { todos.filter { $0.doneAt == nil } }
 
-  public func open(inProject project: String) -> [Todo] {
-    open.filter { $0.origin?.project == project }
-  }
-
   public func done(since date: Date) -> [Todo] {
     todos.filter { ($0.doneAt ?? .distantPast) >= date }
-      .sorted { $0.doneAt! > $1.doneAt! }
+      .sorted(using: KeyPathComparator(\.doneAt, order: .reverse))
   }
 
   public mutating func apply(_ change: Change) {
