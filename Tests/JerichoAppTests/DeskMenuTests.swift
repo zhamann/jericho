@@ -54,11 +54,7 @@ import Testing
         "✓ Set the description, Message copied to paste in its chat",
         "✓ Allow port 22, The agent hasn't been told",
       ])
-    guard case .button(let button) = try desk.row("Allow port 22").content.accessory else {
-      Issue.record("Expected a button")
-      return
-    }
-    #expect(button.title == "Copy Message")
+    #expect(try desk.submenu("Allow port 22")?.items.map(\.title) == ["Copy Message"])
   }
 
   @Test func saysNothingAboutToDosTheAgentCheckedOff() throws {

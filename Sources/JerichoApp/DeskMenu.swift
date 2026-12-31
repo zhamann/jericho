@@ -105,34 +105,34 @@ final class DeskMenu: NSObject, NSMenuDelegate {
   }
 
   private func openRow(_ todo: Todo) -> NSMenuItem {
-    let steps = steps(for: todo)
-    let row = checkbox(
-      todo,
-      MenuRow.Content(
-        mark: .open, title: todo.title, font: .systemFont(ofSize: 13, weight: .semibold),
-        subtitle: todo.place, accessory: steps.isEmpty ? .none : .chevron))
-    return .row(row, id: "open \(todo.id)", submenu: steps.isEmpty ? nil : submenu(steps))
+    let content = MenuRow.Content(
+      mark: .open, title: todo.title, font: .systemFont(ofSize: 13, weight: .semibold),
+      subtitle: todo.place)
+    return checkbox(todo, content, id: "open \(todo.id)", submenu: steps(for: todo))
   }
 
   private func doneRow(_ todo: Todo) -> NSMenuItem {
     let followUp = followUps[todo.id]
     let status = followUp?.status(of: [todo].agentName)
-    let row = checkbox(
-      todo,
-      MenuRow.Content(
-        mark: .done, title: todo.title, subtitle: status,
-        accessory: followUp == .untold ? .button(resumeButton(for: todo)) : .none))
-    return .row(row, id: "done \(todo.id) \(status ?? "")")
+    let content = MenuRow.Content(mark: .done, title: todo.title, subtitle: status)
+    return checkbox(
+      todo, content, id: "done \(todo.id) \(status ?? "")",
+      submenu: followUp == .untold ? [resume(todo)] : [])
   }
 
-  private func resumeButton(for todo: Todo) -> MenuRow.Button {
-    MenuRow.Button(
-      title: desk.resumption(after: [todo]) == .copy ? "Copy Message" : "Resume"
+  private func resume(_ todo: Todo) -> NSMenuItem {
+    let copies = desk.resumption(after: [todo]) == .copy
+    return ActionItem(
+      copies ? "Copy Message" : "Resume", symbol: copies ? "doc.on.doc" : "arrow.clockwise"
     ) { [self] in resume([todo]) }
   }
 
-  private func checkbox(_ todo: Todo, _ content: MenuRow.Content) -> MenuRow {
-    MenuRow(content) { [self] row in
+  private func checkbox(
+    _ todo: Todo, _ content: MenuRow.Content, id: String, submenu items: [NSMenuItem]
+  ) -> NSMenuItem {
+    var content = content
+    content.accessory = items.isEmpty ? .none : .chevron
+    let row = MenuRow(content) { [self, content] row in
       reportingProblems {
         if row.content.mark == .done {
           try desk.commit(.reopen(id: todo.id))
@@ -147,6 +147,7 @@ final class DeskMenu: NSObject, NSMenuDelegate {
         refreshOnceSettled()
       }
     }
+    return .row(row, id: id, submenu: items.isEmpty ? nil : submenu(items))
   }
 
   private func steps(for todo: Todo) -> [NSMenuItem] {
