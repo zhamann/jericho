@@ -2,9 +2,12 @@ import Foundation
 import JerichoCore
 import Testing
 
-@Suite struct CommandTests {
+@Suite final class CommandTests {
   private let home = FileManager.default.temporaryDirectory
     .appending(path: "jericho-command-\(UUID().uuidString)")
+  private var store: Store { Store(folders: Folders(environment: ["JERICHO_HOME": home.path])) }
+
+  deinit { try? FileManager.default.removeItem(at: home) }
 
   private func run(
     _ arguments: String..., in project: String, session: String = "codex-1"
@@ -28,8 +31,6 @@ import Testing
   }
 
   @Test func handsOverATodoAndChecksItOff() throws {
-    defer { try? FileManager.default.removeItem(at: home) }
-    let store = Store(folders: Folders(environment: ["JERICHO_HOME": home.path]))
     let added = try run(
       "add", "Allow tag:ci to reach port 22", "--where", "Tailscale", "--link",
       "https://login.tailscale.com/admin/acls", "--copy", "tag:ci", "--copy", "22", in: "widgets")
@@ -54,8 +55,6 @@ import Testing
   }
 
   @Test func showsOtherProjectsAndThePersonsOwnTodosOnlyWhenAskedForAll() throws {
-    defer { try? FileManager.default.removeItem(at: home) }
-    let store = Store(folders: Folders(environment: ["JERICHO_HOME": home.path]))
     #expect(try run("list", "--all", in: "widgets").output == "No open to-dos.\n")
     let own = try Todo(title: "Book the dentist")
     _ = try store.commit([.add(own)], at: Date())
@@ -75,8 +74,6 @@ import Testing
   }
 
   @Test func checksOffATodoFromAnotherChatAndSaysItsAgentIsStillWaiting() throws {
-    defer { try? FileManager.default.removeItem(at: home) }
-    let store = Store(folders: Folders(environment: ["JERICHO_HOME": home.path]))
     _ = try run("add", "Rotate the staging key", in: "gadgets")
     let todo = try #require(try store.commit(at: Date()).open.first)
     #expect(try run("done", "nope", in: "widgets").status != 0)
@@ -90,7 +87,6 @@ import Testing
   }
 
   @Test func refusesASecretInAnyField() throws {
-    defer { try? FileManager.default.removeItem(at: home) }
     let secret = "gh" + "p_" + String(repeating: "a1", count: 18)
     for field in ["--where", "--details", "--copy"] {
       let result = try run("add", "Paste the token", field, secret, in: "widgets")
