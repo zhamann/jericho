@@ -52,7 +52,7 @@ struct Add: ParsableCommand {
     let context = Context()
     let todo = try Todo(
       title: title, place: place, link: link, details: details, values: copy,
-      origin: context.origin, createdAt: context.now)
+      origin: context.origin)
     try context.store.submit(.add(todo), at: context.now)
     print("Added \(todo.id)")
   }
@@ -68,7 +68,7 @@ struct List: ParsableCommand {
   func run() throws {
     let context = Context()
     let list = try context.store.current()
-    let todos = all ? list.open : list.open(inProject: context.origin.project)
+    let todos = list.open.filter { all || $0.origin?.project == context.origin.project }
     guard !todos.isEmpty else {
       print(all ? "No open to-dos." : "No open to-dos for this project.")
       return

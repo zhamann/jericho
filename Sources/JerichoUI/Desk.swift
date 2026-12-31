@@ -39,7 +39,7 @@ public final class Desk {
   }
 
   func add(_ title: String) throws {
-    try commit(.add(Todo(title: title, createdAt: Date())))
+    try commit(.add(Todo(title: title)))
   }
 
   func finish(_ todo: Todo) throws {

@@ -8,8 +8,7 @@ import Testing
     try Todo(
       title: title,
       origin: Origin(
-        directory: directory, session: agent.flatMap { Session(agent: $0, id: "session-1") }),
-      createdAt: noon)
+        directory: directory, session: agent.flatMap { Session(agent: $0, id: "session-1") }))
   }
 
   @Test(arguments: [(Agent.claude, ["--resume", "session-1"]), (.codex, ["resume", "session-1"])])

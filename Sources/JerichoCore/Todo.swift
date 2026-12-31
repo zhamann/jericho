@@ -8,7 +8,6 @@ public struct Todo: Codable, Equatable, Identifiable, Sendable {
   public let details: String?
   public let values: [String]
   public let origin: Origin?
-  public let createdAt: Date
   public internal(set) var doneAt: Date?
 
   public enum Problem: Error, Equatable, LocalizedError {
@@ -32,7 +31,6 @@ public struct Todo: Codable, Equatable, Identifiable, Sendable {
     details: String? = nil,
     values: [String] = [],
     origin: Origin? = nil,
-    createdAt: Date,
     doneAt: Date? = nil
   ) throws {
     guard let title = title.singleLine.nonEmpty else { throw Problem.emptyTitle }
@@ -43,12 +41,11 @@ public struct Todo: Codable, Equatable, Identifiable, Sendable {
     self.details = details?.visible.nonEmpty
     self.values = values.compactMap(\.visible.nonEmpty)
     self.origin = origin
-    self.createdAt = createdAt
     self.doneAt = doneAt
   }
 
   private enum CodingKeys: CodingKey {
-    case id, title, place, link, details, values, origin, createdAt, doneAt
+    case id, title, place, link, details, values, origin, doneAt
   }
 
   public init(from decoder: any Decoder) throws {
@@ -61,13 +58,12 @@ public struct Todo: Codable, Equatable, Identifiable, Sendable {
       details: fields.decodeIfPresent(String.self, forKey: .details),
       values: fields.decode([String].self, forKey: .values),
       origin: fields.decodeIfPresent(Origin.self, forKey: .origin),
-      createdAt: fields.decode(Date.self, forKey: .createdAt),
       doneAt: fields.decodeIfPresent(Date.self, forKey: .doneAt)
     )
   }
 
   public static func newID() -> String {
-    String((0..<6).map { _ in "23456789abcdefghjkmnpqrstuvwxyz".randomElement()! })
+    String((0..<6).compactMap { _ in "23456789abcdefghjkmnpqrstuvwxyz".randomElement() })
   }
 
   private static let linkSchemes: Set = ["http", "https", "x-apple.systempreferences"]

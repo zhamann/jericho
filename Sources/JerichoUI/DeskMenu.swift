@@ -42,7 +42,9 @@ public final class DeskMenu: NSObject, NSMenuDelegate {
 
   func settle() {
     let due = desk.list.todos.filter { followUps[$0.id] == .due }
-    let perAgent = Dictionary(grouping: due) { $0.origin?.session?.id ?? $0.origin?.project }
+    let perAgent = Dictionary(grouping: due) {
+      $0.origin?.session?.id.rawValue ?? $0.origin?.project
+    }
     for todos in perAgent.values { resume(todos) }
     refresh()
   }
