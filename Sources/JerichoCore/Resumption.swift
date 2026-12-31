@@ -10,26 +10,20 @@ public enum Resumption: Equatable, Sendable {
       self = .copy
       return
     }
+    let id = session.id.rawValue
     let message = todos.resumeMessage
+    let t3 = home.appending(path: ".t3/bin/t3")
     switch session.agent {
-    case .t3:
-      let command = home.appending(path: ".t3/bin/t3")
-      self =
-        FileManager.default.isExecutableFile(atPath: command.path)
-        ? .run(executable: command, arguments: ["thread", "send", session.id.rawValue, message])
-        : .copy
-    case .claude:
-      self =
-        openClaudeSessions(home: home).contains(session.id.rawValue)
-        ? .copy
-        : .terminal(
-          script: script(
-            in: origin.directory, running: ["claude", "--resume", session.id.rawValue, message])
-        )
+    case .t3 where FileManager.default.isExecutableFile(atPath: t3.path):
+      self = .run(executable: t3, arguments: ["thread", "send", id, message])
     case .codex:
       self = .terminal(
-        script: script(
-          in: origin.directory, running: ["codex", "resume", session.id.rawValue, message]))
+        script: script(in: origin.directory, running: ["codex", "resume", id, message]))
+    case .claude where !isOpenInClaude(id, home: home):
+      self = .terminal(
+        script: script(in: origin.directory, running: ["claude", "--resume", id, message]))
+    case .t3, .claude:
+      self = .copy
     }
   }
 }
@@ -53,17 +47,19 @@ private func script(in directory: String, running command: [String]) -> String {
   """
 }
 
-private func openClaudeSessions(home: URL) -> Set<String> {
+private func isOpenInClaude(_ id: String, home: URL) -> Bool {
   struct Entry: Decodable {
     let pid: pid_t
     let sessionId: String
   }
   let files = try? FileManager.default.contentsOfDirectory(
     at: home.appending(path: ".claude/sessions"), includingPropertiesForKeys: nil)
-  let entries = (files ?? []).filter { $0.pathExtension == "json" }.compactMap {
-    try? JSONDecoder().decode(Entry.self, from: Data(contentsOf: $0))
+  return (files ?? []).contains { file in
+    guard file.pathExtension == "json",
+      let entry = try? JSONDecoder().decode(Entry.self, from: Data(contentsOf: file))
+    else { return false }
+    return entry.sessionId == id && kill(entry.pid, 0) == 0
   }
-  return Set(entries.filter { kill($0.pid, 0) == 0 }.map(\.sessionId))
 }
 
 extension String {

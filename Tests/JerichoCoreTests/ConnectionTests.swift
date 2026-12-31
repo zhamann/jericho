@@ -33,7 +33,7 @@ import Testing
     try home.write("another tool", to: paths[0])
     let connection = Connection(home: home.url)
     let link = home.url.appending(path: paths[0])
-    #expect(throws: Connection.Problem.commandTaken(link.path)) {
+    #expect(throws: Connection.CommandTaken(path: link.path)) {
       try connection.connect(command: command, skill: Data())
     }
     try connection.disconnect()
