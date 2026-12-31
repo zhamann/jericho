@@ -4,13 +4,11 @@ final class ActionItem: NSMenuItem {
   private let run: @MainActor () -> Void
 
   init(
-    _ title: String, symbol: String? = nil, key: String = "", isOn: Bool = false,
-    run: @escaping @MainActor () -> Void
+    _ title: String, symbol: String? = nil, run: @escaping @MainActor () -> Void
   ) {
     self.run = run
-    super.init(title: title, action: #selector(choose), keyEquivalent: key)
+    super.init(title: title, action: #selector(choose), keyEquivalent: "")
     target = self
-    state = isOn ? .on : .off
     if let symbol { show(symbol) }
   }
 
@@ -28,6 +26,15 @@ extension NSMenuItem {
     return item
   }
 
+  static func open(_ link: URL) -> NSMenuItem {
+    let item = ActionItem(
+      "Open \(link.host() ?? "System Settings")",
+      symbol: link.host() == nil ? "gearshape" : "safari"
+    ) { NSWorkspace.shared.open(link) }
+    item.toolTip = link.absoluteString
+    return item
+  }
+
   @MainActor
   static func row(_ row: MenuRow, id: String = "", submenu: NSMenu? = nil) -> NSMenuItem {
     let item = ActionItem("") { _ = row.accessibilityPerformPress() }
@@ -38,11 +45,8 @@ extension NSMenuItem {
   }
 
   @MainActor
-  static func text(_ lines: [(String, NSFont, NSColor)]) -> NSMenuItem {
-    text(
-      lines.map { text, font, color in
-        NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: color])
-      })
+  static func heading(_ title: String) -> NSMenuItem {
+    text([.line(title, .systemFont(ofSize: 11, weight: .semibold), .secondaryLabelColor)])
   }
 
   @MainActor
@@ -71,6 +75,14 @@ extension NSMenuItem {
     #if compiler(>=6.4)
       if #available(macOS 27, *) { preferredImageVisibility = .visible }
     #endif
+  }
+}
+
+extension NSAttributedString {
+  static func line(
+    _ text: String, _ font: NSFont, _ color: NSColor = .labelColor
+  ) -> NSAttributedString {
+    NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: color])
   }
 }
 

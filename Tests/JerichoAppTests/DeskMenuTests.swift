@@ -54,7 +54,11 @@ import Testing
         "✓ Set the description, Message copied to paste in its chat",
         "✓ Allow port 22, The agent hasn't been told",
       ])
-    #expect(try desk.row("Allow port 22").button?.title == "Copy Message")
+    guard case .button(let button) = try desk.row("Allow port 22").content.accessory else {
+      Issue.record("Expected a button")
+      return
+    }
+    #expect(button.title == "Copy Message")
   }
 
   @Test func saysNothingAboutToDosTheAgentCheckedOff() throws {
@@ -71,7 +75,7 @@ import Testing
     let row = try desk.row(value, in: steps)
     click(row)
     #expect(desk.pasteboard.string(forType: .string) == value)
-    #expect(row.content.note == "Copied")
+    #expect(row.accessibilityLabel() == "\(value), Copied")
   }
 
   @Test func opensASubmenuOnlyWhenThereAreSteps() throws {
@@ -131,7 +135,7 @@ private final class TemporaryDesk {
 
   func rows() -> [String] {
     deskMenu.menu.items.compactMap { ($0.view as? MenuRow)?.content }.map { content in
-      [(content.isStruck ? "✓ " : "○ ") + content.title, content.subtitle].compactMap(\.self)
+      [(content.mark == .done ? "✓ " : "○ ") + content.title, content.subtitle].compactMap(\.self)
         .joined(separator: ", ")
     }
   }
