@@ -1,18 +1,30 @@
 import AppKit
 
 final class MenuRow: NSView {
-  struct Content {
-    var symbol: String
-    var title: String
-    var font = NSFont.menuFont(ofSize: 0)
-    var subtitle: String?
-    var note: String?
-    var isStruck = false
+  enum Mark: String {
+    case open = "circle"
+    case done = "checkmark.circle.fill"
+    case value = "doc.on.doc"
+    case copied = "checkmark"
   }
 
   struct Button {
-    var title: String
-    var click: @MainActor () -> Void
+    let title: String
+    let click: @MainActor () -> Void
+  }
+
+  enum Accessory {
+    case none, chevron
+    case button(Button)
+    case note(String)
+  }
+
+  struct Content {
+    var mark: Mark
+    let title: String
+    var font = NSFont.menuFont(ofSize: 0)
+    var subtitle: String?
+    var accessory = Accessory.none
   }
 
   static let width: CGFloat = 350
@@ -20,10 +32,8 @@ final class MenuRow: NSView {
 
   var content: Content { didSet { render() } }
   var isHighlighted = false { didSet { render() } }
-  let button: Button?
 
-  private let opensSubmenu: Bool
-  private let click: @MainActor () -> Void
+  private let click: @MainActor (MenuRow) -> Void
   private let selection = NSVisualEffectView()
   private let icon = NSImageView()
   private let title = NSTextField(wrappingLabelWithString: "")
@@ -32,13 +42,8 @@ final class MenuRow: NSView {
   private let chevron = NSImageView()
   private let pushButton = NSButton()
 
-  init(
-    _ content: Content, opensSubmenu: Bool = false, button: Button? = nil,
-    click: @escaping @MainActor () -> Void
-  ) {
+  init(_ content: Content, click: @escaping @MainActor (MenuRow) -> Void) {
     self.content = content
-    self.opensSubmenu = opensSubmenu
-    self.button = button
     self.click = click
     super.init(frame: .zero)
     build()
@@ -53,10 +58,13 @@ final class MenuRow: NSView {
   override func mouseDown(with event: NSEvent) {}
 
   override func mouseUp(with event: NSEvent) {
-    let point = convert(event.locationInWindow, from: nil)
-    let takesClicksAnywhere = !opensSubmenu && button == nil
-    guard bounds.contains(point), takesClicksAnywhere || point.x < Self.textInset else { return }
-    click()
+    let width =
+      switch content.accessory {
+      case .none, .note: bounds.width
+      case .chevron, .button: Self.textInset
+      }
+    let target = NSRect(x: 0, y: 0, width: width, height: bounds.height)
+    if target.contains(convert(event.locationInWindow, from: nil)) { click(self) }
   }
 
   override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
@@ -67,11 +75,13 @@ final class MenuRow: NSView {
   }
 
   override func accessibilityPerformPress() -> Bool {
-    click()
+    click(self)
     return true
   }
 
-  @objc private func pressButton() { button?.click() }
+  @objc private func pressButton() {
+    if case .button(let button) = content.accessory { button.click() }
+  }
 
   private func build() {
     selection.material = .selection
@@ -84,6 +94,13 @@ final class MenuRow: NSView {
     title.maximumNumberOfLines = 4
     title.cell?.truncatesLastVisibleLine = true
     subtitle.font = .menuFont(ofSize: 11)
+    layOut()
+    title.preferredMaxLayoutWidth = Self.width - Self.textInset - buildAccessory()
+    setAccessibilityElement(true)
+    setAccessibilityRole(.button)
+  }
+
+  private func layOut() {
     let text = NSStackView(views: [title, subtitle])
     text.orientation = .vertical
     text.alignment = .leading
@@ -100,18 +117,17 @@ final class MenuRow: NSView {
       text.topAnchor.constraint(equalTo: topAnchor, constant: 4),
       text.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
     ])
-    title.preferredMaxLayoutWidth = Self.width - Self.textInset - buildAccessory()
-    setAccessibilityElement(true)
-    setAccessibilityRole(.button)
   }
 
   private func buildAccessory() -> CGFloat {
-    if opensSubmenu {
+    switch content.accessory {
+    case .none:
+      return 16
+    case .chevron:
       chevron.image = NSImage(systemSymbolName: "chevron.right", accessibilityDescription: nil)
       chevron.symbolConfiguration = .init(pointSize: 11, weight: .bold)
       return place(chevron, width: 8, margin: 20)
-    }
-    if let button {
+    case .button(let button):
       pushButton.title = button.title
       pushButton.bezelStyle = .push
       pushButton.controlSize = .small
@@ -119,11 +135,11 @@ final class MenuRow: NSView {
       pushButton.target = self
       pushButton.action = #selector(pressButton)
       return place(pushButton, width: pushButton.fittingSize.width, margin: 16)
+    case .note:
+      note.font = .menuFont(ofSize: 11)
+      note.alignment = .right
+      return place(note, width: 40, margin: 16)
     }
-    guard content.note != nil else { return 16 }
-    note.font = .menuFont(ofSize: 11)
-    note.alignment = .right
-    return place(note, width: 40, margin: 16)
   }
 
   private func place(_ accessory: NSView, width: CGFloat, margin: CGFloat) -> CGFloat {
@@ -149,24 +165,26 @@ final class MenuRow: NSView {
     func color(_ normal: NSColor) -> NSColor {
       isHighlighted ? .selectedMenuItemTextColor : normal
     }
-    let textColor = content.isStruck ? NSColor.secondaryLabelColor : .labelColor
+    let isDone = content.mark == .done
+    let textColor = isDone ? NSColor.secondaryLabelColor : .labelColor
     selection.isHidden = !isHighlighted
-    icon.image = .menuSymbol(content.symbol)
+    icon.image = .menuSymbol(content.mark.rawValue)
     icon.contentTintColor = color(textColor)
     title.attributedStringValue = NSAttributedString(
       string: content.title,
       attributes: [
         .font: content.font,
         .foregroundColor: color(textColor),
-        .strikethroughStyle: content.isStruck ? NSUnderlineStyle.single.rawValue : 0,
+        .strikethroughStyle: isDone ? NSUnderlineStyle.single.rawValue : 0,
       ])
     subtitle.stringValue = content.subtitle ?? ""
     subtitle.isHidden = content.subtitle == nil
     subtitle.textColor = color(.secondaryLabelColor)
-    note.stringValue = content.note ?? ""
+    if case .note(let text) = content.accessory { note.stringValue = text }
     note.textColor = color(.secondaryLabelColor)
     chevron.contentTintColor = color(.labelColor)
     setAccessibilityLabel(
-      [content.title, content.subtitle, content.note].compactMap(\.self).joined(separator: ", "))
+      [content.title, content.subtitle ?? "", note.stringValue].filter { !$0.isEmpty }
+        .joined(separator: ", "))
   }
 }

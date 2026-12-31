@@ -13,6 +13,15 @@ public struct TodoList: Codable, Equatable, Sendable {
 
   public var open: [Todo] { todos.filter { $0.doneAt == nil } }
 
+  public var openByProject: [[Todo]] {
+    let projects = open.compactMap(\.origin?.project).reduce(into: [String?]()) { seen, project in
+      if !seen.contains(project) { seen.append(project) }
+    }
+    return (projects + [nil])
+      .map { project in open.filter { $0.origin?.project == project } }
+      .filter { !$0.isEmpty }
+  }
+
   public func done(since date: Date) -> [Todo] {
     todos.filter { ($0.doneAt ?? .distantPast) >= date }
       .sorted(using: KeyPathComparator(\.doneAt, order: .reverse))
